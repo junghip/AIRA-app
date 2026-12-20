@@ -184,8 +184,12 @@ export const voices: Record<SoundName, (o: Out, t: number) => void> = {
     glass(o, notes[Math.floor(Math.random() * notes.length)], t, { dur: 0.5, gain: 0.06, wet: 0.6 })
   },
   success: (o, t) => {
-    glass(o, NOTE.E6, t, { dur: 0.5, gain: 0.13 })
-    glass(o, NOTE.A6, t + 0.1, { dur: 0.9, gain: 0.15 })
+    // 탑승권 스캔 완료 'All set!' — 경쾌하게 올라가는 '딩-동-댕~'
+    // (도착 차임보다 한 옥타브 높고 빠르게 → 같은 가족이지만 더 가벼운 완료)
+    glass(o, NOTE.C6, t, { dur: 0.45, gain: 0.12 })
+    glass(o, NOTE.E6, t + 0.15, { dur: 0.45, gain: 0.12 })
+    glass(o, NOTE.G6, t + 0.3, { dur: 1.3, gain: 0.15, wet: 0.5 })
+    glass(o, NOTE.C5, t + 0.3, { dur: 1.2, gain: 0.05, bright: 0.2 })
   },
   tickUp: (o, t) => click(o, 1900, t, 0.08),
   tickDown: (o, t) => click(o, 1500, t, 0.08),
