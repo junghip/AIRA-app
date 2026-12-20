@@ -343,6 +343,10 @@ function getLive() {
 
 // 브라우저는 사용자가 한 번 터치해야 소리를 낼 수 있음 → 첫 터치에 소리 장치를 깨움
 export function unlockSoundOnFirstGesture() {
+  // iOS Safari·홈 화면 앱: 소리를 '미디어 재생'으로 다루게 함
+  // → 무음 스위치와 상관없이 소리가 나고, 화면 기록에도 앱 소리로 함께 녹음됨
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+  if (session) session.type = 'playback'
   const unlock = () => {
     const { ctx } = getLive()
     if (ctx.state === 'suspended') void ctx.resume()
