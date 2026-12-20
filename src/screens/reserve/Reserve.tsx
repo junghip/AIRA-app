@@ -455,6 +455,7 @@ function BookedSummary({ time, riders }: { time: string; riders: number }) {
       {/* 차가 오른쪽에서 천천히 들어와 부드럽게 멈춘 뒤, 한 명씩 탑승 */}
       <motion.div
         className="booked__car"
+        onAnimationStart={() => play('carArrive')}
         initial={{ x: 320, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ x: { duration: CAR_ARRIVE, ease: smoothEase, delay: 0.15 }, opacity: { duration: 0.6, delay: 0.15 } }}

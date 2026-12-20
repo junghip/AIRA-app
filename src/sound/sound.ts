@@ -33,6 +33,7 @@ export type SoundName =
   | 'arrive' // 차량 도착 (알람 역할)
   | 'expand' // 펼치기
   | 'collapse' // 접기
+  | 'carArrive' // 예약 완료 화면에 차가 들어와 멈춤
 
 // 음 이름 → 주파수 (A4 = 440 Hz)
 const NOTE: Record<string, number> = {}
@@ -157,6 +158,65 @@ function thud(o: Out, freq: number, t: number, gain: number) {
   osc.stop(t + 0.2)
 }
 
+// 차가 오른쪽에서 미끄러지듯 들어와 멈추는 소리
+// 전기차처럼 조용한 낮은 울림 + 바람 소리, 오른쪽 → 가운데로 이동, 속도가 줄며 음이 살짝 내려감
+function carGlide(o: Out, t: number) {
+  const { ctx } = o
+  const dur = 2.4
+  const pan = ctx.createStereoPanner()
+  pan.pan.setValueAtTime(0.85, t)
+  pan.pan.linearRampToValueAtTime(0, t + dur * 0.85)
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, t)
+  env.gain.exponentialRampToValueAtTime(0.11, t + 0.7)
+  env.gain.linearRampToValueAtTime(0.07, t + 1.6)
+  env.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  pan.connect(env)
+  env.connect(o.dry)
+  const send = ctx.createGain()
+  send.gain.value = 0.25
+  env.connect(send).connect(o.wet)
+
+  // 모터의 낮은 울림 (5도 화음, 고음은 깎아 부드럽게)
+  const lp = ctx.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 700
+  lp.connect(pan)
+  for (const [f, amp] of [
+    [110, 0.6],
+    [165.5, 0.35],
+    [220.6, 0.15],
+  ] as const) {
+    const osc = ctx.createOscillator()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f * 1.12, t)
+    osc.frequency.exponentialRampToValueAtTime(f, t + dur * 0.8) // 멈추면서 음이 내려앉음
+    const g = ctx.createGain()
+    g.gain.value = amp
+    osc.connect(g).connect(lp)
+    osc.start(t)
+    osc.stop(t + dur + 0.05)
+  }
+
+  // 바퀴와 공기 소리 (노이즈를 걸러 높낮이가 내려가게)
+  const len = Math.ceil(ctx.sampleRate * (dur + 0.05))
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1
+  const noise = ctx.createBufferSource()
+  noise.buffer = buf
+  const bp = ctx.createBiquadFilter()
+  bp.type = 'bandpass'
+  bp.Q.value = 0.7
+  bp.frequency.setValueAtTime(1200, t)
+  bp.frequency.exponentialRampToValueAtTime(350, t + dur)
+  const ng = ctx.createGain()
+  ng.gain.value = 0.35
+  noise.connect(bp).connect(ng).connect(pan)
+  noise.start(t)
+  noise.stop(t + dur + 0.05)
+}
+
 // 각 이벤트의 소리 — t는 시작 시각
 export const voices: Record<SoundName, (o: Out, t: number) => void> = {
   open: (o, t) => {
@@ -239,6 +299,11 @@ export const voices: Record<SoundName, (o: Out, t: number) => void> = {
   },
   expand: (o, t) => glass(o, NOTE.E6, t, { dur: 0.15, gain: 0.09, bright: 0.4 }),
   collapse: (o, t) => glass(o, NOTE.C6, t, { dur: 0.15, gain: 0.09, bright: 0.4 }),
+  carArrive: (o, t) => {
+    carGlide(o, t)
+    // 차가 멈추고 문 쪽이 빛날 때 맑은 한 음
+    glass(o, NOTE.G6, t + 1.95, { dur: 0.9, gain: 0.06, wet: 0.6 })
+  },
 }
 
 // 공항 같은 넓은 공간감: 짧게 퍼지는 잔향(노이즈를 감쇠시켜 만든 임펄스)
@@ -287,7 +352,7 @@ export function unlockSoundOnFirstGesture() {
 }
 
 const lastPlayed: Partial<Record<SoundName, number>> = {}
-const MIN_GAP: Partial<Record<SoundName, number>> = { tickUp: 0.035, tickDown: 0.035, key: 0.02, error: 0.3, drag: 0.3 }
+const MIN_GAP: Partial<Record<SoundName, number>> = { carArrive: 2, tickUp: 0.035, tickDown: 0.035, key: 0.02, error: 0.3, drag: 0.3 }
 
 export function play(name: SoundName) {
   try {
