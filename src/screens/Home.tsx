@@ -1,3 +1,4 @@
+import { play } from '../sound/sound'
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
 import type { PointerEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -130,7 +131,7 @@ export default function Home() {
 
       <motion.form className="search" variants={riseIn} onSubmit={(e) => e.preventDefault()}>
         <Icon src={searchIcon} width={20} color="var(--color-sub)" />
-        <input className="search__input" type="search" enterKeyHint="search" placeholder="Where are you flying to?" aria-label="Where are you flying to?" />
+        <input onKeyDown={() => play('key')} className="search__input" type="search" enterKeyHint="search" placeholder="Where are you flying to?" aria-label="Where are you flying to?" />
       </motion.form>
 
       <motion.div className="home__actions" variants={riseIn}>
@@ -139,7 +140,10 @@ export default function Home() {
           whileHover={{ y: -3 }}
           whileTap={{ scale: 0.95 }}
           transition={spring}
-          onClick={() => navigate('/pass')}
+          onClick={() => {
+            play('open')
+            navigate('/pass')
+          }}
           aria-label="Add my pass"
         >
           <Icon src={ticketIcon} width={20.19} height={20} color="var(--color-ink)" />

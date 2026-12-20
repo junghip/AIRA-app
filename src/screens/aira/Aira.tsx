@@ -1,3 +1,4 @@
+import { play } from '../../sound/sound'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -36,7 +37,10 @@ export default function Aira() {
   const [step, setStep] = useState<Step>('lock')
 
   const goHome = () => navigate('/')
-  const arrive = useCallback(() => setStep('ending'), [])
+  const arrive = useCallback(() => {
+    play('arrive')
+    setStep('ending')
+  }, [])
 
   return (
     <div className="aira">
@@ -56,6 +60,7 @@ function LockScreen({ onOpen }: { onOpen: () => void }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       setNotified(true)
+      play('notify')
       navigator.vibrate?.([30, 60, 30]) // 지원하는 기기에선 알림처럼 짧게 진동
     }, NOTIFY_DELAY_MS)
     return () => clearTimeout(timer)
@@ -64,6 +69,7 @@ function LockScreen({ onOpen }: { onOpen: () => void }) {
   const open = () => {
     if (opening) return
     setOpening(true)
+    play('openNotif')
     setTimeout(onOpen, OPEN_MS)
   }
 
@@ -165,7 +171,10 @@ function MapScreen({ riders, onArrive, onBack, onClose }: { riders: number; onAr
   const [minutes, setMinutes] = useState(2)
 
   useEffect(() => {
-    const tick = setTimeout(() => setMinutes(1), COUNTDOWN_MS)
+    const tick = setTimeout(() => {
+      play('countdown')
+      setMinutes(1)
+    }, COUNTDOWN_MS)
     const arrive = setTimeout(onArrive, ARRIVE_MS)
     return () => {
       clearTimeout(tick)
@@ -264,7 +273,10 @@ function MapScreen({ riders, onArrive, onBack, onClose }: { riders: number; onAr
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...softSpring, delay: 0.7 }}
       >
-        <motion.button className="cancel-request" whileTap={{ scale: 0.96 }} transition={spring} onClick={onClose}>
+        <motion.button className="cancel-request" whileTap={{ scale: 0.96 }} transition={spring} onClick={() => {
+            play('close')
+            onClose()
+          }}>
           Cancel request
         </motion.button>
       </motion.div>
@@ -323,7 +335,10 @@ function EndingScreen({ onClose }: { onClose: () => void }) {
 
       <motion.div className="ending__actions" variants={stagger(0.1, 1.1)} initial="hidden" animate="show">
         <motion.div className="aira__center aira__center--done" variants={riseIn}>
-          <motion.button className="cta cta--solid" whileTap={{ scale: 0.95 }} transition={spring} onClick={onClose}>
+          <motion.button className="cta cta--solid" whileTap={{ scale: 0.95 }} transition={spring} onClick={() => {
+            play('close')
+            onClose()
+          }}>
             Done
             <Icon src={flightIcon} width={20} color="var(--color-ink)" />
           </motion.button>
@@ -335,7 +350,10 @@ function EndingScreen({ onClose }: { onClose: () => void }) {
           </motion.button>
         </motion.div>
         <motion.div className="aira__center aira__center--link" variants={riseIn}>
-          <motion.button className="text-link" whileTap={{ scale: 0.96 }} onClick={onClose}>
+          <motion.button className="text-link" whileTap={{ scale: 0.96 }} onClick={() => {
+            play('close')
+            onClose()
+          }}>
             Go to my page
             <img src={chevronSub} width={20} height={20} alt="" />
           </motion.button>

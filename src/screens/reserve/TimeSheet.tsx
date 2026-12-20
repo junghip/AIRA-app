@@ -1,3 +1,4 @@
+import { play } from '../../sound/sound'
 import { motion, useDragControls } from 'motion/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { softSpring, spring } from '../../motion/transitions'
@@ -27,7 +28,10 @@ export default function TimeSheet({ value, onConfirm, onClose }: TimeSheetProps)
     const list = listRef.current
     if (!list) return
     const next = Math.min(timeOptions.length - 1, Math.max(0, Math.round(list.scrollTop / ITEM_H)))
-    if (next !== index) setIndex(next)
+    if (next !== index) {
+      play(next > index ? 'tickDown' : 'tickUp')
+      setIndex(next)
+    }
   }
 
   const scrollTo = (i: number) => listRef.current?.scrollTo({ top: i * ITEM_H, behavior: 'smooth' })

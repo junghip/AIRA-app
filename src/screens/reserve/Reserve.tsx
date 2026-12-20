@@ -1,3 +1,4 @@
+import { play } from '../../sound/sound'
 import { AnimatePresence, motion, useAnimation } from 'motion/react'
 import type { PanInfo, Variants } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
@@ -48,7 +49,11 @@ export default function Reserve() {
   const [ridersNudge, setRidersNudge] = useState(0)
   const [detailsOpen, setDetailsOpen] = useState(false)
 
-  const goTo = (next: Step) => setStepState([next, order.indexOf(next) > order.indexOf(step) ? 1 : -1])
+  const goTo = (next: Step) => {
+    const forward = order.indexOf(next) > order.indexOf(step)
+    play(next === 'booked' ? 'booked' : forward ? 'next' : 'back')
+    setStepState([next, forward ? 1 : -1])
+  }
 
   const back = () => {
     if (step === 'time') return location.key === 'default' ? navigate('/pass') : navigate(-1)
@@ -60,6 +65,7 @@ export default function Reserve() {
     if (next === time) return false
     setTimeDir(Math.sign(delta))
     setTime(next)
+    play(delta > 0 ? 'tickUp' : 'tickDown')
     return true
   }
 
@@ -68,11 +74,13 @@ export default function Reserve() {
     if (next === riders) return false
     setRidersDir(Math.sign(delta))
     setRiders(next)
+    play(delta > 0 ? 'plus' : 'minus')
     return true
   }
 
   const pickTime = (minutes: number) => {
     changeTime(minutes - time)
+    play('sheetClose')
     setSheetOpen(false)
   }
 
@@ -81,7 +89,14 @@ export default function Reserve() {
   const cta = {
     time: { icon: flightIcon, iconSize: 20, onClick: () => goTo('passengers') },
     passengers: { icon: arrowIcon, iconSize: 24, onClick: () => goTo('booked') },
-    booked: { icon: flightIcon, iconSize: 20, onClick: () => navigate('/aira', { state: { riders } }) },
+    booked: {
+      icon: flightIcon,
+      iconSize: 20,
+      onClick: () => {
+        play('open')
+        navigate('/aira', { state: { riders } })
+      },
+    },
   }[step]
 
   return (
@@ -148,7 +163,14 @@ export default function Reserve() {
           transition={spring}
           whileTap={{ scale: ctaDisabled ? 0.98 : 0.95 }}
           aria-disabled={ctaDisabled}
-          onClick={ctaDisabled ? () => setRidersNudge((n) => n + 1) : cta.onClick}
+          onClick={
+            ctaDisabled
+              ? () => {
+                  play('warning')
+                  setRidersNudge((n) => n + 1)
+                }
+              : cta.onClick
+          }
         >
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
@@ -194,7 +216,10 @@ export default function Reserve() {
               whileTap={{ scale: 0.96 }}
               transition={spring}
               aria-expanded={detailsOpen}
-              onClick={() => setDetailsOpen((open) => !open)}
+              onClick={() => {
+                play(detailsOpen ? 'collapse' : 'expand')
+                setDetailsOpen((open) => !open)
+              }}
             >
               Pick up details
               <motion.img src={chevronDown} width={10.3} height={6.3} alt="" animate={{ rotate: detailsOpen ? 180 : 0 }} transition={spring} />
@@ -216,7 +241,14 @@ export default function Reserve() {
             <motion.button
               className="text-link"
               whileTap={{ scale: 0.96 }}
-              onClick={step === 'time' ? () => setSheetOpen(true) : () => goTo('time')}
+              onClick={
+                step === 'time'
+                  ? () => {
+                      play('sheetOpen')
+                      setSheetOpen(true)
+                    }
+                  : () => goTo('time')
+              }
             >
               {step === 'time' ? 'Pick another time' : 'Change or cancel the reservation'}
               <img src={chevronSub} width={20} height={20} alt="" />
@@ -226,7 +258,10 @@ export default function Reserve() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {sheetOpen && <TimeSheet key="sheet" value={time} onConfirm={pickTime} onClose={() => setSheetOpen(false)} />}
+        {sheetOpen && <TimeSheet key="sheet" value={time} onConfirm={pickTime} onClose={() => {
+              play('sheetClose')
+              setSheetOpen(false)
+            }} />}
       </AnimatePresence>
     </div>
   )
@@ -266,7 +301,10 @@ function TimePicker({
     const steps = Math.trunc((-info.offset.y - dragged.current) / DRAG_PX_PER_STEP)
     if (!steps) return
     dragged.current += steps * DRAG_PX_PER_STEP
-    if (!onChange(steps * TIME_STEP)) nudge.start({ y: [0, steps > 0 ? -10 : 10, 0], transition: { duration: 0.3 } })
+    if (!onChange(steps * TIME_STEP)) {
+      play('error')
+      nudge.start({ y: [0, steps > 0 ? -10 : 10, 0], transition: { duration: 0.3 } })
+    }
   }
 
   const handleWheel = (e: React.WheelEvent) => {
@@ -335,7 +373,10 @@ function RiderCounter({
   }, [nudge, plusHint])
 
   const press = (delta: number) => {
-    if (!onChange(delta)) shake.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.4 } })
+    if (!onChange(delta)) {
+      play('error')
+      shake.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.4 } })
+    }
   }
 
   return (

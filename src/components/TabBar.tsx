@@ -5,6 +5,7 @@ import flightIcon from '../assets/icons/flight-takeoff-line.svg'
 import userIcon from '../assets/icons/user-line.svg'
 import { spring } from '../motion/transitions'
 import Icon from './Icon'
+import { play } from '../sound/sound'
 import './TabBar.css'
 
 const tabs = [
@@ -27,7 +28,10 @@ export default function TabBar() {
             transition={spring}
             whileTap={{ scale: 0.92 }}
             className={`tab-bar__tab${isActive ? ' is-active' : ''}`}
-            onClick={() => setActive(tab.id)}
+            onClick={() => {
+              if (!isActive) play('tab')
+              setActive(tab.id)
+            }}
             aria-current={isActive ? 'page' : undefined}
             aria-label={tab.label}
           >

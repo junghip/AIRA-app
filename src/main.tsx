@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import './components/buttons.css'
 import App from './App.tsx'
+import { unlockSoundOnFirstGesture } from './sound/sound'
+
+unlockSoundOnFirstGesture()
 
 // 의자 화면에서 '홈 화면에 추가'하면 모바일 앱이 아니라 그 의자 화면이 열리도록 설정 파일을 바꿔 끼움
 {

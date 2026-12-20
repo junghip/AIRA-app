@@ -1,3 +1,4 @@
+import { play, startLoop } from '../../sound/sound'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Transition } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -60,6 +61,12 @@ export default function Pass() {
   const navigate = useNavigate()
   const location = useLocation()
   const [step, setStep] = useState<Step>('upload')
+
+  // 소리: 스캔 중엔 맑게 반짝이고, 끝나면 완료음
+  useEffect(() => {
+    if (step === 'reading') return startLoop('scanStep', 420)
+    if (step === 'done') play('success')
+  }, [step])
 
   // 스캔 연출이 끝나면 자동으로 완료 단계로
   useEffect(() => {
@@ -173,6 +180,8 @@ export default function Pass() {
           <motion.div
             drag={step === 'upload'}
             dragSnapToOrigin
+            onDragStart={() => play('drag')}
+            onDragEnd={() => play('drop')}
             dragElastic={0.5}
             whileDrag={{ scale: 1.04, rotate: -4 }}
             style={{ cursor: step === 'upload' ? 'grab' : 'default' }}
@@ -247,7 +256,10 @@ export default function Pass() {
           >
             <div className="pass__sources-row">
             {sources.map(({ label, icon }) => (
-              <motion.button key={label} className="source" variants={riseIn} onClick={() => setStep('reading')}>
+              <motion.button key={label} className="source" variants={riseIn} onClick={() => {
+                play('open')
+                setStep('reading')
+              }}>
                 <motion.span className="source__tile" whileHover={{ y: -3 }} whileTap={{ scale: 0.9 }} transition={spring}>
                   <Icon src={icon} width={32} color="#fff" />
                 </motion.span>
@@ -289,7 +301,10 @@ export default function Pass() {
               />
             </motion.div>
             <motion.div className="pass__center pass__center--cancel" variants={riseIn}>
-              <motion.button className="glass-pill" whileTap={{ scale: 0.94 }} transition={spring} onClick={() => setStep('upload')}>
+              <motion.button className="glass-pill" whileTap={{ scale: 0.94 }} transition={spring} onClick={() => {
+                play('back')
+                setStep('upload')
+              }}>
                 Cancel
               </motion.button>
             </motion.div>
@@ -304,7 +319,10 @@ export default function Pass() {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.95 }}
                 transition={spring}
-                onClick={() => navigate('/reserve')}
+                onClick={() => {
+                  play('open')
+                  navigate('/reserve')
+                }}
               >
                 Find my ride
                 {/* 버튼 누르기 전부터 비행기가 살짝 이륙 준비 */}
@@ -323,7 +341,10 @@ export default function Pass() {
               </div>
             </motion.div>
             <motion.div className="pass__center pass__center--link" variants={riseIn}>
-              <motion.button className="text-link" whileTap={{ scale: 0.96 }} onClick={() => setStep('upload')}>
+              <motion.button className="text-link" whileTap={{ scale: 0.96 }} onClick={() => {
+                play('back')
+                setStep('upload')
+              }}>
                 Upload a different pass
                 <img src={chevronSub} width={20} height={20} alt="" />
               </motion.button>

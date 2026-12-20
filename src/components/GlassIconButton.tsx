@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { spring } from '../motion/transitions'
 import Icon from './Icon'
+import { play } from '../sound/sound'
 
 type GlassIconButtonProps = {
   icon: string
@@ -14,7 +15,10 @@ export default function GlassIconButton({ icon, label, onClick, flip }: GlassIco
   return (
     <motion.button
       aria-label={label}
-      onClick={onClick}
+      onClick={() => {
+        play(label === 'Back' ? 'back' : 'close')
+        onClick?.()
+      }}
       whileTap={{ scale: 0.88 }}
       transition={spring}
       style={{
